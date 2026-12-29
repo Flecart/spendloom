@@ -15,9 +15,10 @@ from ..models import (
     IngestionStatus,
     PendingAction,
     Receipt,
+    utcnow,
     uuid_str,
 )
-from .storage import InvalidReceiptFile, compress_receipt_image, save_receipt, sha256_bytes, sniff_mime
+from .storage import InvalidReceiptFile, receipt_image_for_storage, save_receipt, sha256_bytes, sniff_mime
 
 
 class DuplicateReceiptDocument(InvalidReceiptFile):
@@ -146,7 +147,7 @@ def _receipt_for_bytes(
         return existing, False
 
     receipt_id = uuid_str()
-    stored_data, stored_mime = compress_receipt_image(data, mime)
+    stored_data, stored_mime = receipt_image_for_storage(data, mime)
     stored_filename = filename if stored_mime == mime else f"{Path(filename).stem[:170]}.webp"
     path, clean_name = save_receipt(settings, receipt_id, stored_filename, stored_data)
     receipt = Receipt(
@@ -263,11 +264,13 @@ def ingest_bytes(
     group_external_id: str | None = None,
     ready_at: datetime | None = None,
     trusted_mime: str | None = None,
+    received_at: datetime | None = None,
 ) -> Ingestion:
     existing_document_ingestion = _existing_document_ingestion(db, source, external_id)
     if existing_document_ingestion:
         return existing_document_ingestion
     logical_external_id = group_external_id or external_id
+    received_at = received_at or utcnow()
     existing_group = db.scalar(
         select(Ingestion).where(
             Ingestion.source == source,
@@ -325,6 +328,7 @@ def ingest_bytes(
             status=IngestionStatus.duplicate,
             processed_at=datetime.now(timezone.utc),
             ready_at=ready_at,
+            received_at=received_at,
         )
         document = IngestionDocument(
             ingestion_id=duplicate.id,
@@ -333,6 +337,7 @@ def ingest_bytes(
             source=source,
             external_id=external_id,
             caption=caption,
+            received_at=received_at,
         )
         db.add_all([duplicate, document])
         db.commit()
@@ -349,6 +354,7 @@ def ingest_bytes(
         caption=caption,
         status=IngestionStatus.queued,
         ready_at=ready_at,
+        received_at=received_at,
     )
     document = IngestionDocument(
         ingestion_id=ingestion.id,
@@ -357,6 +363,7 @@ def ingest_bytes(
         source=source,
         external_id=external_id,
         caption=caption,
+        received_at=received_at,
     )
     db.add_all([ingestion, document])
     try:

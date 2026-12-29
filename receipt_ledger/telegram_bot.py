@@ -54,6 +54,12 @@ from .services.storage import ALLOWED_MIMES, InvalidReceiptFile
 logger = logging.getLogger(__name__)
 
 
+def message_sent_at(message: dict) -> datetime | None:
+    """When the user sent the message, which can be before the bot saw it."""
+    sent = message.get("date")
+    return datetime.fromtimestamp(int(sent), tz=timezone.utc) if sent else None
+
+
 class TelegramBot:
     def __init__(self) -> None:
         self.settings = get_settings()
@@ -552,6 +558,7 @@ class TelegramBot:
                     source_chat_id=str(chat_id),
                     group_external_id=group_external_id,
                     ready_at=ready_at,
+                    received_at=message_sent_at(message),
                 )
                 document_count = len(ingestion_documents(db, ingestion.id))
                 if target_occurrence_id:

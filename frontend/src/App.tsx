@@ -17,6 +17,7 @@ import UploadDialog from "./components/UploadDialog";
 import ContractsPage from "./pages/ContractsPage";
 import IncomePage from "./pages/IncomePage";
 import RecurringPage from "./pages/RecurringPage";
+import InstallAppButton from "./components/InstallAppButton";
 import MobileNavigation from "./components/MobileNavigation";
 
 type Page = "dashboard" | "expenses" | "income" | "recurring" | "contracts" | "review" | "settings";
@@ -93,6 +94,7 @@ export default function App() {
     </Box>
     <List sx={{display:"grid", gap:.75}}>{nav.map((item) => <ListItemButton key={item.id} selected={page === item.id} onClick={() => navigate(item.id)} sx={{borderRadius:3, py:1.25}}><ListItemIcon sx={{minWidth:42}}>{item.icon}</ListItemIcon><ListItemText primary={item.label} primaryTypographyProps={{fontWeight: page === item.id ? 750 : 550}} /></ListItemButton>)}</List>
     <Box sx={{mt:"auto", display:"grid", gap:1}}>
+      <InstallAppButton />
       <ListItemButton onClick={() => { const value = !dark; setDark(value); localStorage.setItem("theme", value ? "dark" : "light"); }} sx={{borderRadius:3}}><ListItemIcon sx={{minWidth:42}}>{dark ? <LightModeRounded /> : <DarkModeRounded />}</ListItemIcon><ListItemText primary={dark ? "Light theme" : "Dark theme"} /></ListItemButton>
       <ListItemButton onClick={() => api("/api/auth/logout", {method:"POST"}).finally(() => setAuthenticated(false))} sx={{borderRadius:3}}><ListItemIcon sx={{minWidth:42}}><LogoutRounded /></ListItemIcon><ListItemText primary="Sign out" /></ListItemButton>
     </Box>

@@ -42,6 +42,7 @@ from receipt_ledger.services.ingestion import (
 )
 from receipt_ledger.services.processing import process_ingestion
 from receipt_ledger.services.finance import materialize_occurrences
+from receipt_ledger.telegram_bot import message_sent_at
 
 
 def jpeg(color: str) -> bytes:
@@ -448,6 +449,30 @@ def test_receipt_more_than_two_weeks_old_automatically_needs_review(
         assert expense.expense_date == date(2026, 8, 12)
         assert expense.status == IngestionStatus.needs_review
         assert result.status == IngestionStatus.needs_review
+
+
+def test_telegram_message_date_reaches_the_prompt(monkeypatch) -> None:
+    startup()
+    with SessionLocal() as db:
+        category = db.scalar(select(Category).order_by(Category.code))
+        provider = RecordingProvider(category.code)
+        monkeypatch.setattr(
+            "receipt_ledger.services.processing.provider_for",
+            lambda _settings: provider,
+        )
+        ingestion = ingest_bytes(
+            db,
+            get_settings(),
+            data=jpeg("darkkhaki"),
+            filename="dated.jpg",
+            claimed_mime="image/jpeg",
+            source="telegram",
+            external_id="dated-message",
+            received_at=message_sent_at({"date": 1767009600}),
+        )
+        process_ingestion(db, get_settings(), ingestion.id)
+
+    assert "sent this receipt on Monday 2025-12-29" in provider.prompt
 
 
 def test_receipt_grouping_choice_merges_without_clearing_context() -> None:

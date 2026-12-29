@@ -29,6 +29,6 @@ FROM runtime AS gemini
 FROM runtime AS codex
 USER root
 RUN apk add --no-cache nodejs npm \
-    && npm install --global @openai/codex@0.150.1 \
+    && npm install --global @openai/codex@0.178.0 \
     && npm cache clean --force
 USER ledger

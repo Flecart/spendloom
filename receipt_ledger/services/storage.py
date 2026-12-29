@@ -18,6 +18,13 @@ register_heif_opener()
 
 ALLOWED_IMAGE_MIMES = {"image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"}
 ALLOWED_MIMES = ALLOWED_IMAGE_MIMES | {"application/pdf"}
+BROWSER_IMAGE_MIMES = {"image/jpeg", "image/png", "image/webp"}
+
+MAX_ORIGINAL_IMAGE_BYTES = 4 * 1024 * 1024
+MAX_STORED_SIDE = 4000
+LEGIBLE_SHORT_SIDE = 1500
+MAX_WEBP_SIDE = 16_000
+STORED_IMAGE_QUALITY = 90
 
 
 class InvalidReceiptFile(ValueError):
@@ -69,8 +76,10 @@ def sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def compress_receipt_image(data: bytes, mime_type: str) -> tuple[bytes, str]:
-    if mime_type not in ALLOWED_IMAGE_MIMES or len(data) < 20_000:
+def receipt_image_for_storage(data: bytes, mime_type: str) -> tuple[bytes, str]:
+    """Keep an image exactly as it was sent, unless it is very large or browsers can't show it."""
+    browser_can_show = mime_type in BROWSER_IMAGE_MIMES
+    if mime_type not in ALLOWED_IMAGE_MIMES or (browser_can_show and len(data) <= MAX_ORIGINAL_IMAGE_BYTES):
         return data, mime_type
 
     try:
@@ -86,19 +95,17 @@ def compress_receipt_image(data: bytes, mime_type: str) -> tuple[bytes, str]:
     except (OSError, ValueError) as exc:
         raise InvalidReceiptFile("Unable to read receipt image") from exc
 
-    best = data
-    for max_side, quality in ((1600, 40), (1400, 32), (1200, 28), (1000, 25)):
-        reduced = image.copy()
-        legible_side = max(max_side, round(max(image.size) * min(1, 600 / min(image.size))))
-        reduced.thumbnail((legible_side, legible_side), Image.Resampling.LANCZOS)
-        output = io.BytesIO()
-        reduced.save(output, format="WEBP", quality=quality, method=6)
-        candidate = output.getvalue()
-        if len(candidate) < len(best):
-            best = candidate
-        if len(best) <= len(data) // 10:
-            break
-    return (best, "image/webp") if best is not data else (data, mime_type)
+    # A long, narrow receipt may stay longer, so that its text keeps enough width.
+    long_side, short_side = max(image.size), min(image.size)
+    legible_side = round(long_side * min(1, LEGIBLE_SHORT_SIDE / short_side))
+    max_side = min(MAX_WEBP_SIDE, max(MAX_STORED_SIDE, legible_side))
+    image.thumbnail((max_side, max_side), Image.Resampling.LANCZOS)
+    output = io.BytesIO()
+    image.save(output, format="WEBP", quality=STORED_IMAGE_QUALITY, method=4)
+    stored = output.getvalue()
+    if browser_can_show and len(stored) >= len(data):
+        return data, mime_type
+    return stored, "image/webp"
 
 
 def prepare_visuals(settings: Settings, receipt_id: str, storage_path: str, mime_type: str) -> tuple[list[tuple[bytes, str]], str | None, int, str]:
@@ -144,9 +151,8 @@ def prepare_visuals(settings: Settings, receipt_id: str, storage_path: str, mime
         model_buffer = io.BytesIO()
         image.save(model_buffer, format="JPEG", quality=88, optimize=True)
         pages.append((model_buffer.getvalue(), "image/jpeg"))
-        if mime_type == "image/webp" and max(image.size) <= 1600:
+        if mime_type in BROWSER_IMAGE_MIMES:
+            # The web app shows the stored file itself, at full quality.
             return pages, None, 1, ""
-        thumb = image.copy()
-        thumb.thumbnail((1000, 1000))
-        thumb.save(preview, format="JPEG", quality=82, optimize=True)
+        image.save(preview, format="JPEG", quality=88, optimize=True)
     return pages, str(preview.resolve()), 1, ""

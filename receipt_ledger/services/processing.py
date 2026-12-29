@@ -4,6 +4,7 @@ import logging
 import re
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
@@ -73,6 +74,13 @@ def parse_date(value: str | None) -> date | None:
         return date.fromisoformat(value[:10])
     except ValueError:
         return None
+
+
+def local_received_date(received_at: datetime, timezone_name: str) -> date:
+    """Calendar day on which the receipt arrived, where the user lives."""
+    if not received_at.tzinfo:  # SQLite returns UTC times without their zone
+        received_at = received_at.replace(tzinfo=timezone.utc)
+    return received_at.astimezone(ZoneInfo(timezone_name)).date()
 
 
 def receipt_is_older_than_review_window(
@@ -165,7 +173,12 @@ def process_ingestion(db: Session, settings: Settings, ingestion_id: str) -> Ing
         prompt_categories = [(item.code, item.name, item.scope.value) for item in categories]
         combined_caption = "\n".join(captions) or ingestion.caption
         combined_text = "\n\n".join(embedded_sections)
-        prompt = build_prompt(prompt_categories, combined_caption, combined_text)
+        prompt = build_prompt(
+            prompt_categories,
+            combined_caption,
+            combined_text,
+            local_received_date(ingestion.received_at, settings.timezone),
+        )
         logger.info(
             "Processing ingestion %s with %d document(s), %d rendered page(s), "
             "and %d model attachment(s)",

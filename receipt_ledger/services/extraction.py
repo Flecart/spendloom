@@ -4,6 +4,7 @@ import base64
 import json
 import re
 from abc import ABC, abstractmethod
+from datetime import date
 from pathlib import Path
 
 from pydantic import ValidationError
@@ -124,7 +125,12 @@ def provider_for(settings: Settings) -> ExtractionProvider:
     return provider(settings)
 
 
-def build_prompt(categories: list[tuple[str, str, str]], caption: str | None, embedded_text: str) -> str:
+def build_prompt(
+    categories: list[tuple[str, str, str]],
+    caption: str | None,
+    embedded_text: str,
+    received_on: date,
+) -> str:
     category_lines = "\n".join(f"- {code}: {name} ({scope})" for code, name, scope in categories)
     schema = json.dumps(ReceiptExtraction.model_json_schema(), separators=(",", ":"))
     context = caption.strip() if caption else "No user caption."
@@ -132,6 +138,12 @@ def build_prompt(categories: list[tuple[str, str, str]], caption: str | None, em
     return f"""You extract a single expense from one logical receipt. It may contain multiple ordered documents or pages from the same purchase. Never invent values. The final paid total is original_amount.
 Choose category_code only from the supplied categories. Use ISO date YYYY-MM-DD and ISO 4217 currency.
 Classify scope as personal, business, or unknown. Confidence represents confidence in the complete extraction.
+
+The user sent this receipt on {received_on:%A} {received_on.isoformat()}. Most receipts are sent within days of the purchase, and never before it.
+Use that date only for expense_date:
+- A complete, clearly readable purchase date on the receipt always wins, even if it is old.
+- If the day/month order is ambiguous, the year is missing or has two digits, or a digit is hard to read, choose the possible reading closest to the sent date and not after it. For example, 04/11 on a receipt sent on 2025-11-06 is 2025-11-04.
+- If no purchase date is visible at all, use the sent date and set confidence to at most 0.5.
 
 Categories:
 {category_lines}

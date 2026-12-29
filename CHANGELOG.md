@@ -9,6 +9,10 @@
 - Raised minimum cryptography to 50 and Pillow to 13 to pick up upstream security fixes.
 - Hardened CI: pinned actions to commit SHAs, replaced the deprecated Semgrep action, and added Dependabot cooldowns.
 - Made the web app comfortable on phones: bottom navigation, foldable forms, a receipt editor that fits, and taking photos from the upload dialog.
+- Added "Install app" to the menu, with proper app icons.
+- Receipt photos are now stored exactly as sent. Only images over 4 MB are reduced (to 4000 px, high quality), and HEIC is converted so that browsers can show it. Photos stored earlier stay as they are.
+- The extraction prompt now includes the date on which the receipt was sent, to settle ambiguous, incomplete, or missing dates.
+- Updated the Codex CLI to 0.178.0 for newer models.
 
 ## 0.2.0 — 2026-08-11
 

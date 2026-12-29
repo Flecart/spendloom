@@ -375,6 +375,7 @@ def _import_message(
                     group_external_id=group_external_id,
                     caption=context,
                     ready_at=datetime.now(timezone.utc) + timedelta(seconds=3),
+                    received_at=received_at if message.get("internalDate") else None,
                 )
             else:
                 try:
@@ -406,6 +407,7 @@ def _import_message(
                     group_external_id=group_external_id,
                     caption=context[:500],
                     ready_at=datetime.now(timezone.utc) + timedelta(seconds=3),
+                    received_at=received_at if message.get("internalDate") else None,
                 )
             else:
                 try:
