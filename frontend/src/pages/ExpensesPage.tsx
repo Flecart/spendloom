@@ -265,7 +265,7 @@ export default function ExpensesPage({
         <CardContent
           sx={{
             display: "grid",
-            gridTemplateColumns: { xs: "1fr", md: "2fr 1fr 1fr" },
+            gridTemplateColumns: { xs: "1fr 1fr", md: "2fr 1fr 1fr" },
             gap: 1.5,
           }}
         >
@@ -274,6 +274,7 @@ export default function ExpensesPage({
             placeholder="Search merchant or memo"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
+            sx={{ gridColumn: { xs: "1 / -1", md: "auto" } }}
             InputProps={{
               startAdornment: (
                 <InputAdornment position="start">
@@ -314,6 +315,7 @@ export default function ExpensesPage({
       {reviewOnly && reviewIngestions.map((ingestion) => (
         <Alert
           key={ingestion.id}
+          className="actionable-alert"
           severity={ingestion.status === "failed" ? "error" : "info"}
           action={ingestion.status === "failed" ? (
             <Stack direction="row" spacing={1}>
@@ -363,7 +365,7 @@ export default function ExpensesPage({
       ) : items.length === 0 ? null : mobile ? (
         <Stack spacing={1.5}>
           {items.map((expense) => (
-            <Card key={expense.id} onClick={() => setSelectedExpense(expense)}>
+            <Card key={expense.id} className="expense-card" onClick={() => setSelectedExpense(expense)}>
               <CardContent
                 sx={{
                   display: "flex",
@@ -379,7 +381,7 @@ export default function ExpensesPage({
                   onClick={(event) => event.stopPropagation()}
                   onChange={() => toggleSelection(expense)}
                 />
-                <Box sx={{ flex: 1 }}>
+                <Box sx={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>
                   <Typography fontWeight={750}>{expense.merchant || "Unknown merchant"}</Typography>
                   <Typography variant="body2" color="text.secondary">
                     {expense.expense_date || "No date"} · {expense.category_name || "Uncategorised"}

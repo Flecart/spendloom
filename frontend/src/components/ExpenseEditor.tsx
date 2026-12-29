@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import {
   Alert, Box, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, Divider,
-  FormControlLabel, MenuItem, Stack, TextField, Typography,
+  FormControlLabel, MenuItem, Stack, TextField, Typography, useMediaQuery,
 } from "@mui/material";
 import { CheckRounded, DeleteOutlineRounded, ReplayRounded } from "@mui/icons-material";
 import { api, Category, Expense, PaymentMethod, money } from "../api";
@@ -11,6 +11,7 @@ import DocumentUpload from "./DocumentUpload";
 export default function ExpenseEditor({expense, open, onClose, onChanged}: {
   expense: Expense | null; open: boolean; onClose: () => void; onChanged: () => void;
 }) {
+  const mobile = useMediaQuery("(max-width:760px)");
   const [draft, setDraft] = useState<Expense | null>(expense);
   const [categories, setCategories] = useState<Category[]>([]);
   const [methods, setMethods] = useState<PaymentMethod[]>([]);
@@ -39,12 +40,18 @@ export default function ExpenseEditor({expense, open, onClose, onChanged}: {
   const remove = async () => { if (!confirm("Move this expense out of the ledger?")) return; await api(`/api/expenses/${draft.id}`, {method:"DELETE"}); onChanged(); onClose(); };
   const reprocess = async () => { setBusy(true); try { await api(`/api/expenses/${draft.id}/reprocess`, {method:"POST"}); onChanged(); onClose(); } catch(e) {setError(e instanceof Error ? e.message : "Could not reprocess")} finally {setBusy(false)} };
   const field = (key: keyof Expense, label: string) => <TextField label={label} value={(draft[key] as string | null) ?? ""} onChange={(e)=>set(key,e.target.value || null)} />;
-  return <Dialog open={open} onClose={busy ? undefined : onClose} fullScreen={window.innerWidth < 760} fullWidth maxWidth="lg">
+  const maintenanceActions = (
+    <>
+      <Button color="error" startIcon={<DeleteOutlineRounded />} onClick={remove} disabled={busy}>Delete</Button>
+      <Button startIcon={<ReplayRounded />} onClick={reprocess} disabled={busy}>Reprocess</Button>
+    </>
+  );
+  return <Dialog open={open} onClose={busy ? undefined : onClose} fullScreen={mobile} fullWidth maxWidth="lg">
     <DialogTitle sx={{display:"flex", justifyContent:"space-between", alignItems:"baseline"}}><span>{draft.merchant || "Review receipt"}</span><Typography color="text.secondary">{money(draft.amount)}</Typography></DialogTitle>
-    <DialogContent dividers><Box sx={{display:"grid", gridTemplateColumns:{xs:"1fr", md:"minmax(300px, .85fr) minmax(360px, 1.15fr)"}, gap:3}}>
+    <DialogContent dividers><Box sx={{display:"grid", gridTemplateColumns:{xs:"minmax(0, 1fr)", md:"minmax(300px, .85fr) minmax(360px, 1.15fr)"}, gap:3}}>
       <ReceiptDocumentsPanel documents={draft.documents || []} />
       <Stack spacing={2}>{error && <Alert severity="error">{error}</Alert>}
-        <Box sx={{display:"grid", gridTemplateColumns:"1fr 1fr", gap:2}}><TextField type="date" label="Date" InputLabelProps={{shrink:true}} value={draft.expense_date || ""} onChange={(e)=>set("expense_date",e.target.value || null)} />{field("merchant","Merchant")}{field("original_amount","Original amount")}{field("original_currency","Currency")}</Box>
+        <Box sx={{display:"grid", gridTemplateColumns:"1fr 1fr", gap:2}}><TextField type="date" label="Date" InputLabelProps={{shrink:true}} value={draft.expense_date || ""} onChange={(e)=>set("expense_date",e.target.value || null)} />{field("merchant","Merchant")}<TextField label="Original amount" inputProps={{ inputMode: "decimal" }} value={draft.original_amount ?? ""} onChange={(e)=>set("original_amount",e.target.value || null)} />{field("original_currency","Currency")}</Box>
         <TextField select label="Category" value={draft.category_id || ""} onChange={(e)=>set("category_id", e.target.value || null)}>{categories.map(c=><MenuItem key={c.id} value={c.id}>{c.name} · {c.scope}</MenuItem>)}</TextField>
         <Box sx={{display:"grid", gridTemplateColumns:"1fr 1fr", gap:2}}><TextField select label="Payment method" value={draft.payment_method_id || ""} onChange={(e)=>set("payment_method_id",e.target.value || null)}><MenuItem value="">None</MenuItem>{methods.map(m=><MenuItem key={m.id} value={m.id}>{m.name}</MenuItem>)}</TextField><TextField select label="Scope" value={draft.scope} onChange={(e)=>set("scope",e.target.value)}>{["personal","business","unknown"].map(s=><MenuItem key={s} value={s}>{s}</MenuItem>)}</TextField></Box>
         <Box sx={{display:"grid", gridTemplateColumns:"1fr 1fr", gap:2}}>{field("location","Location")}{field("department","Department")}{field("trip_name","Trip name")}<FormControlLabel control={<Checkbox checked={draft.refundable} onChange={(e)=>set("refundable",e.target.checked)} />} label="Refundable" /></Box>
@@ -70,8 +77,12 @@ export default function ExpenseEditor({expense, open, onClose, onChanged}: {
         <FormControlLabel control={<Checkbox checked={remember} onChange={(e)=>setRemember(e.target.checked)} />} label="Remember for this merchant" />
         <Typography variant="caption" color="text.secondary">Future matching receipts inherit this category, payment method, and scope.</Typography>
         <Typography variant="caption" color="text.secondary">AI confidence {Math.round(draft.confidence*100)}% · {draft.status.replace("_"," ")}</Typography>
+        {mobile && <Box sx={{ display: "flex", gap: 1 }}>{maintenanceActions}</Box>}
       </Stack>
     </Box></DialogContent>
-    <DialogActions sx={{p:2, flexWrap:"wrap"}}><Button color="error" startIcon={<DeleteOutlineRounded />} onClick={remove}>Delete</Button><Button startIcon={<ReplayRounded />} onClick={reprocess} disabled={busy}>Reprocess</Button><Box sx={{flex:1}}/><Button onClick={onClose}>Cancel</Button><Button onClick={()=>save(false)} disabled={busy}>Save</Button><Button variant="contained" startIcon={<CheckRounded />} onClick={()=>save(true)} disabled={busy}>Accept</Button></DialogActions>
+    <DialogActions className="editor-actions" sx={{ p: 2 }}>
+      {!mobile && maintenanceActions}
+      {!mobile && <Box sx={{ flex: 1 }} />}
+      <Button onClick={onClose}>Cancel</Button><Button onClick={()=>save(false)} disabled={busy}>Save</Button><Button variant="contained" startIcon={<CheckRounded />} onClick={()=>save(true)} disabled={busy}>Accept</Button></DialogActions>
   </Dialog>;
 }

@@ -21,6 +21,7 @@ import {
   money,
   SupportingDocument,
 } from "../api";
+import AddFormCard from "../components/AddFormCard";
 import DocumentUpload from "../components/DocumentUpload";
 
 interface IncomeForm {
@@ -45,7 +46,12 @@ function emptyForm(): IncomeForm {
   };
 }
 
-export default function IncomePage() {
+interface IncomePageProps {
+  /** Raised by the Add menu to open the form on a phone. */
+  formRequest: number;
+}
+
+export default function IncomePage({ formRequest }: IncomePageProps) {
   const [items, setItems] = useState<Income[]>([]);
   const [contracts, setContracts] = useState<Contract[]>([]);
   const [form, setForm] = useState<IncomeForm>(emptyForm);
@@ -105,82 +111,80 @@ export default function IncomePage() {
         </Typography>
       </Box>
       {error && <Alert severity="error" onClose={() => setError("")}>{error}</Alert>}
-      <Card>
-        <CardContent>
-          <Box
-            component="form"
-            onSubmit={submit}
-            sx={{
-              display: "grid",
-              gridTemplateColumns: { xs: "1fr", md: "1fr 2fr 1fr 1fr 1fr" },
-              gap: 1.5,
-            }}
+      <AddFormCard title="Record income" openRequest={formRequest}>
+        <Box
+          component="form"
+          onSubmit={submit}
+          sx={{
+            display: "grid",
+            gridTemplateColumns: { xs: "1fr", md: "1fr 2fr 1fr 1fr 1fr" },
+            gap: 1.5,
+          }}
+        >
+          <TextField
+            required
+            type="date"
+            label="Received"
+            value={form.received_date}
+            slotProps={{ inputLabel: { shrink: true } }}
+            onChange={(event) => setForm({ ...form, received_date: event.target.value })}
+          />
+          <TextField
+            required
+            label="Payer"
+            value={form.payer}
+            onChange={(event) => setForm({ ...form, payer: event.target.value })}
+          />
+          <TextField
+            select
+            label="Kind"
+            value={form.kind}
+            onChange={(event) => setForm({ ...form, kind: event.target.value as IncomeKind })}
           >
-            <TextField
-              required
-              type="date"
-              label="Received"
-              value={form.received_date}
-              slotProps={{ inputLabel: { shrink: true } }}
-              onChange={(event) => setForm({ ...form, received_date: event.target.value })}
-            />
-            <TextField
-              required
-              label="Payer"
-              value={form.payer}
-              onChange={(event) => setForm({ ...form, payer: event.target.value })}
-            />
-            <TextField
-              select
-              label="Kind"
-              value={form.kind}
-              onChange={(event) => setForm({ ...form, kind: event.target.value as IncomeKind })}
-            >
-              {(["salary", "contract", "rental", "interest", "refund", "other"] as IncomeKind[]).map((kind) => (
-                <MenuItem key={kind} value={kind}>{kind}</MenuItem>
-              ))}
-            </TextField>
-            <TextField
-              required
-              type="number"
-              label="Amount"
-              inputProps={{ min: 0.01, step: 0.01 }}
-              value={form.original_amount}
-              onChange={(event) => setForm({ ...form, original_amount: event.target.value })}
-            />
-            <TextField
-              required
-              label="Currency"
-              inputProps={{ maxLength: 3 }}
-              value={form.original_currency}
-              onChange={(event) => setForm({
-                ...form,
-                original_currency: event.target.value.toUpperCase(),
-              })}
-            />
-            <TextField
-              select
-              label="Contract"
-              value={form.contract_id}
-              onChange={(event) => setForm({ ...form, contract_id: event.target.value })}
-            >
-              <MenuItem value="">No contract</MenuItem>
-              {contracts.map((contract) => (
-                <MenuItem key={contract.id} value={contract.id}>{contract.title}</MenuItem>
-              ))}
-            </TextField>
-            <TextField
-              label="Memo"
-              value={form.memo}
-              onChange={(event) => setForm({ ...form, memo: event.target.value })}
-              sx={{ gridColumn: { md: "span 3" } }}
-            />
-            <Button type="submit" variant="contained" startIcon={<AddRounded />}>
-              Record income
-            </Button>
-          </Box>
-        </CardContent>
-      </Card>
+            {(["salary", "contract", "rental", "interest", "refund", "other"] as IncomeKind[]).map((kind) => (
+              <MenuItem key={kind} value={kind}>{kind}</MenuItem>
+            ))}
+          </TextField>
+          <TextField
+            required
+            type="number"
+            label="Amount"
+            inputProps={{ min: 0.01, step: 0.01 }}
+            value={form.original_amount}
+            onChange={(event) => setForm({ ...form, original_amount: event.target.value })}
+          />
+          <TextField
+            required
+            label="Currency"
+            inputProps={{ maxLength: 3 }}
+            value={form.original_currency}
+            onChange={(event) => setForm({
+              ...form,
+              original_currency: event.target.value.toUpperCase(),
+            })}
+          />
+          <TextField
+            select
+            label="Contract"
+            value={form.contract_id}
+            onChange={(event) => setForm({ ...form, contract_id: event.target.value })}
+          >
+            <MenuItem value="">No contract</MenuItem>
+            {contracts.map((contract) => (
+              <MenuItem key={contract.id} value={contract.id}>{contract.title}</MenuItem>
+            ))}
+          </TextField>
+          <TextField
+            label="Memo"
+            value={form.memo}
+            onChange={(event) => setForm({ ...form, memo: event.target.value })}
+            sx={{ gridColumn: { md: "span 3" } }}
+          />
+          <Button type="submit" variant="contained" startIcon={<AddRounded />}>
+            Record income
+          </Button>
+        </Box>
+      </AddFormCard>
       <Stack spacing={1.5}>
         {items.map((item) => (
           <Card key={item.id}>
@@ -205,7 +209,7 @@ export default function IncomePage() {
                 />
               </Box>
               {item.documents.length > 0 && (
-                <Stack direction="row" spacing={1} sx={{ mt: 1 }}>
+                <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap" sx={{ mt: 1 }}>
                   {item.documents.map((document) => (
                     <Button key={document.id} size="small" href={document.file_url}>
                       {document.filename}

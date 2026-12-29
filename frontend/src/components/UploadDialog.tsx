@@ -22,10 +22,12 @@ import {
   Select,
   TextField,
   Typography,
+  useMediaQuery,
 } from "@mui/material";
 import {
   CloudUploadRounded,
   InsertDriveFileRounded,
+  PhotoCameraRounded,
 } from "@mui/icons-material";
 
 import {
@@ -44,6 +46,8 @@ export default function UploadDialog({
   onClose,
   onUploaded,
 }: UploadDialogProps) {
+  const mobile = useMediaQuery("(max-width:760px)");
+  const touch = useMediaQuery("(pointer: coarse)");
   const input = useRef<HTMLInputElement>(null);
   const [files, setFiles] = useState<File[]>([]);
   const [caption, setCaption] = useState("");
@@ -75,6 +79,18 @@ export default function UploadDialog({
     } else if (selected.length < 2) {
       setGroupFiles(false);
     }
+  };
+
+  const addPhoto = (event: ChangeEvent<HTMLInputElement>) => {
+    const photo = event.target.files?.[0];
+    event.target.value = "";
+    if (!photo) {
+      return;
+    }
+    if (occurrenceId && files.length > 0) {
+      setGroupFiles(true);
+    }
+    setFiles((current) => [...current, photo]);
   };
 
   const handleDrop = (event: DragEvent) => {
@@ -122,6 +138,7 @@ export default function UploadDialog({
     <Dialog
       open={open}
       onClose={loading ? undefined : onClose}
+      fullScreen={mobile}
       fullWidth
       maxWidth="sm"
     >
@@ -149,17 +166,23 @@ export default function UploadDialog({
           />
           <CloudUploadRounded color="primary" sx={{ fontSize: 52 }} />
           <Typography fontWeight={750} sx={{ mt: 1 }}>
-            Drop receipts here
+            {touch ? "Choose receipts" : "Drop receipts here"}
           </Typography>
           <Typography variant="body2" color="text.secondary">
             Images, HEIC, or PDF · up to 50 MB each
           </Typography>
         </Box>
+        {touch && (
+          <Button component="label" variant="outlined" startIcon={<PhotoCameraRounded />} disabled={loading}>
+            {files.length > 0 ? "Take another photo" : "Take a photo"}
+            <input hidden type="file" accept="image/*" capture="environment" onChange={addPhoto} />
+          </Button>
+        )}
         {files.length > 0 && (
           <Box sx={{ display: "grid", gap: 1 }}>
-            {files.map((file) => (
+            {files.map((file, index) => (
               <Box
-                key={`${file.name}-${file.size}`}
+                key={`${file.name}-${file.size}-${index}`}
                 sx={{
                   display: "flex",
                   gap: 1,

@@ -26,6 +26,7 @@ import {
   RecurringOccurrence,
   Scope,
 } from "../api";
+import AddFormCard from "../components/AddFormCard";
 import DocumentUpload from "../components/DocumentUpload";
 
 interface RecurringForm {
@@ -64,7 +65,12 @@ function initialForm(): RecurringForm {
   };
 }
 
-export default function RecurringPage() {
+interface RecurringPageProps {
+  /** Raised by the Add menu to open the form on a phone. */
+  formRequest: number;
+}
+
+export default function RecurringPage({ formRequest }: RecurringPageProps) {
   const [items, setItems] = useState<RecurringItem[]>([]);
   const [occurrences, setOccurrences] = useState<RecurringOccurrence[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -154,149 +160,146 @@ export default function RecurringPage() {
         </Typography>
       </Box>
       {error && <Alert severity="error" onClose={() => setError("")}>{error}</Alert>}
-      <Card>
-        <CardContent>
-          <Typography variant="h6" fontWeight={750} sx={{ mb: 2 }}>Add schedule</Typography>
-          <Box
-            component="form"
-            onSubmit={submit}
-            sx={{
-              display: "grid",
-              gridTemplateColumns: { xs: "1fr", md: "repeat(4, 1fr)" },
-              gap: 1.5,
-            }}
+      <AddFormCard title="Add schedule" titleOnDesktop openRequest={formRequest}>
+        <Box
+          component="form"
+          onSubmit={submit}
+          sx={{
+            display: "grid",
+            gridTemplateColumns: { xs: "1fr", md: "repeat(4, 1fr)" },
+            gap: 1.5,
+          }}
+        >
+          <TextField
+            select
+            label="Type"
+            value={form.entry_type}
+            onChange={(event) => setForm({
+              ...form,
+              entry_type: event.target.value as RecurringEntryType,
+            })}
           >
+            <MenuItem value="expense">Expense</MenuItem>
+            <MenuItem value="income">Income</MenuItem>
+          </TextField>
+          <TextField
+            required
+            label="Name"
+            value={form.name}
+            onChange={(event) => setForm({ ...form, name: event.target.value })}
+          />
+          <TextField
+            required
+            label={form.entry_type === "expense" ? "Merchant" : "Payer"}
+            value={form.counterparty}
+            onChange={(event) => setForm({ ...form, counterparty: event.target.value })}
+          />
+          <TextField
+            type="number"
+            label="Expected amount (optional)"
+            inputProps={{ min: 0.01, step: 0.01 }}
+            value={form.expected_amount}
+            onChange={(event) => setForm({ ...form, expected_amount: event.target.value })}
+          />
+          <TextField
+            required
+            label="Currency"
+            value={form.currency}
+            inputProps={{ maxLength: 3 }}
+            onChange={(event) => setForm({ ...form, currency: event.target.value.toUpperCase() })}
+          />
+          <TextField
+            select
+            label="Frequency"
+            value={form.frequency}
+            onChange={(event) => setForm({
+              ...form,
+              frequency: event.target.value as RecurrenceFrequency,
+            })}
+          >
+            {(["weekly", "monthly", "quarterly", "yearly"] as RecurrenceFrequency[]).map((frequency) => (
+              <MenuItem key={frequency} value={frequency}>{frequency}</MenuItem>
+            ))}
+          </TextField>
+          <TextField
+            required
+            type="date"
+            label="First due date"
+            value={form.start_date}
+            slotProps={{ inputLabel: { shrink: true } }}
+            onChange={(event) => setForm({ ...form, start_date: event.target.value })}
+          />
+          <TextField
+            type="date"
+            label="End date"
+            value={form.end_date}
+            slotProps={{ inputLabel: { shrink: true } }}
+            onChange={(event) => setForm({ ...form, end_date: event.target.value })}
+          />
+          <TextField
+            type="number"
+            label="Remind days before"
+            inputProps={{ min: 0, max: 365 }}
+            value={form.reminder_days_before}
+            onChange={(event) => setForm({ ...form, reminder_days_before: event.target.value })}
+          />
+          {form.entry_type === "expense" && (
             <TextField
               select
-              label="Type"
-              value={form.entry_type}
-              onChange={(event) => setForm({
-                ...form,
-                entry_type: event.target.value as RecurringEntryType,
-              })}
+              label="Category"
+              value={form.category_id}
+              onChange={(event) => setForm({ ...form, category_id: event.target.value })}
             >
-              <MenuItem value="expense">Expense</MenuItem>
-              <MenuItem value="income">Income</MenuItem>
-            </TextField>
-            <TextField
-              required
-              label="Name"
-              value={form.name}
-              onChange={(event) => setForm({ ...form, name: event.target.value })}
-            />
-            <TextField
-              required
-              label={form.entry_type === "expense" ? "Merchant" : "Payer"}
-              value={form.counterparty}
-              onChange={(event) => setForm({ ...form, counterparty: event.target.value })}
-            />
-            <TextField
-              type="number"
-              label="Expected amount (optional)"
-              inputProps={{ min: 0.01, step: 0.01 }}
-              value={form.expected_amount}
-              onChange={(event) => setForm({ ...form, expected_amount: event.target.value })}
-            />
-            <TextField
-              required
-              label="Currency"
-              value={form.currency}
-              inputProps={{ maxLength: 3 }}
-              onChange={(event) => setForm({ ...form, currency: event.target.value.toUpperCase() })}
-            />
-            <TextField
-              select
-              label="Frequency"
-              value={form.frequency}
-              onChange={(event) => setForm({
-                ...form,
-                frequency: event.target.value as RecurrenceFrequency,
-              })}
-            >
-              {(["weekly", "monthly", "quarterly", "yearly"] as RecurrenceFrequency[]).map((frequency) => (
-                <MenuItem key={frequency} value={frequency}>{frequency}</MenuItem>
+              <MenuItem value="">No category</MenuItem>
+              {categories.map((category) => (
+                <MenuItem key={category.id} value={category.id}>{category.name}</MenuItem>
               ))}
             </TextField>
-            <TextField
-              required
-              type="date"
-              label="First due date"
-              value={form.start_date}
-              slotProps={{ inputLabel: { shrink: true } }}
-              onChange={(event) => setForm({ ...form, start_date: event.target.value })}
-            />
-            <TextField
-              type="date"
-              label="End date"
-              value={form.end_date}
-              slotProps={{ inputLabel: { shrink: true } }}
-              onChange={(event) => setForm({ ...form, end_date: event.target.value })}
-            />
-            <TextField
-              type="number"
-              label="Remind days before"
-              inputProps={{ min: 0, max: 365 }}
-              value={form.reminder_days_before}
-              onChange={(event) => setForm({ ...form, reminder_days_before: event.target.value })}
-            />
-            {form.entry_type === "expense" && (
-              <TextField
-                select
-                label="Category"
-                value={form.category_id}
-                onChange={(event) => setForm({ ...form, category_id: event.target.value })}
-              >
-                <MenuItem value="">No category</MenuItem>
-                {categories.map((category) => (
-                  <MenuItem key={category.id} value={category.id}>{category.name}</MenuItem>
-                ))}
-              </TextField>
-            )}
-            {form.entry_type === "expense" && (
-              <TextField
-                select
-                label="Payment method"
-                value={form.payment_method_id}
-                onChange={(event) => setForm({ ...form, payment_method_id: event.target.value })}
-              >
-                <MenuItem value="">Default</MenuItem>
-                {methods.map((method) => (
-                  <MenuItem key={method.id} value={method.id}>{method.name}</MenuItem>
-                ))}
-              </TextField>
-            )}
-            {form.entry_type === "income" && (
-              <TextField
-                select
-                label="Income kind"
-                value={form.income_kind}
-                onChange={(event) => setForm({
-                  ...form,
-                  income_kind: event.target.value as IncomeKind,
-                })}
-              >
-                {(["salary", "contract", "rental", "interest", "refund", "other"] as IncomeKind[]).map((kind) => (
-                  <MenuItem key={kind} value={kind}>{kind}</MenuItem>
-                ))}
-              </TextField>
-            )}
+          )}
+          {form.entry_type === "expense" && (
             <TextField
               select
-              label="Contract"
-              value={form.contract_id}
-              onChange={(event) => setForm({ ...form, contract_id: event.target.value })}
+              label="Payment method"
+              value={form.payment_method_id}
+              onChange={(event) => setForm({ ...form, payment_method_id: event.target.value })}
             >
-              <MenuItem value="">No contract</MenuItem>
-              {contracts.map((contract) => (
-                <MenuItem key={contract.id} value={contract.id}>{contract.title}</MenuItem>
+              <MenuItem value="">Default</MenuItem>
+              {methods.map((method) => (
+                <MenuItem key={method.id} value={method.id}>{method.name}</MenuItem>
               ))}
             </TextField>
-            <Button type="submit" variant="contained" startIcon={<AddRounded />}>
-              Add schedule
-            </Button>
-          </Box>
-        </CardContent>
-      </Card>
+          )}
+          {form.entry_type === "income" && (
+            <TextField
+              select
+              label="Income kind"
+              value={form.income_kind}
+              onChange={(event) => setForm({
+                ...form,
+                income_kind: event.target.value as IncomeKind,
+              })}
+            >
+              {(["salary", "contract", "rental", "interest", "refund", "other"] as IncomeKind[]).map((kind) => (
+                <MenuItem key={kind} value={kind}>{kind}</MenuItem>
+              ))}
+            </TextField>
+          )}
+          <TextField
+            select
+            label="Contract"
+            value={form.contract_id}
+            onChange={(event) => setForm({ ...form, contract_id: event.target.value })}
+          >
+            <MenuItem value="">No contract</MenuItem>
+            {contracts.map((contract) => (
+              <MenuItem key={contract.id} value={contract.id}>{contract.title}</MenuItem>
+            ))}
+          </TextField>
+          <Button type="submit" variant="contained" startIcon={<AddRounded />}>
+            Add schedule
+          </Button>
+        </Box>
+      </AddFormCard>
       <Card>
         <CardContent>
           <Typography variant="h6" fontWeight={750} sx={{ mb: 2 }}>Due and upcoming</Typography>

@@ -23,13 +23,13 @@ function RangeFilters({ range, onChange }: RangeFiltersProps) {
   return <Card>
     <CardContent>
       <Stack spacing={1.5}>
-        <ButtonGroup size="small" variant="outlined" sx={{ flexWrap: "wrap", justifyContent: "flex-start" }}>
+        <ButtonGroup className="range-presets" size="small" variant="outlined" sx={{ flexWrap: { md: "wrap" }, justifyContent: "flex-start" }}>
           {presets.map(([preset, label]) =>
             <Button key={preset} variant={range.preset === preset ? "contained" : "outlined"} onClick={() => onChange(presetRange(preset, range))}>{label}</Button>
           )}
           <Button variant={range.preset === "custom" ? "contained" : "outlined"} onClick={() => onChange(presetRange("custom", range))}>Custom</Button>
         </ButtonGroup>
-        <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", alignItems: "center" }}>
+        <Box className="range-fields">
           <TextField size="small" label="From" type="date" value={range.date_from} slotProps={{ inputLabel: { shrink: true } }} onChange={event => onChange({ ...range, preset: "custom", date_from: event.target.value })} />
           <TextField size="small" label="To" type="date" value={range.date_to} slotProps={{ inputLabel: { shrink: true } }} onChange={event => onChange({ ...range, preset: "custom", date_to: event.target.value })} />
           <TextField size="small" select label="Scope" value={range.scope} onChange={event => onChange({ ...range, scope: event.target.value as "" | Scope })} sx={{ minWidth: 140 }}>
@@ -133,7 +133,7 @@ function CategoryBreakdown({
                 </PieChart>
               </ResponsiveContainer>
             </Box>
-            <Stack spacing={1} sx={{ maxHeight: 240, overflowY: "auto" }}>
+            <Stack spacing={1} sx={{ maxHeight: { md: 240 }, overflowY: "auto" }}>
               {categories.map((category) => (
                 <Button
                   key={category.id}
@@ -284,15 +284,15 @@ export default function DashboardPage({ onReview }: { onReview: () => void }) {
       ["Net cash flow",money(finance.net_cash_flow),Number(finance.net_cash_flow)>=0?<TrendingUpRounded/>:<TrendingDownRounded/>],
       ["Outstanding invoices",money(finance.outstanding_receivables),<ReceiptLongRounded/>],
       ["Due / overdue",`${finance.due_count} / ${finance.overdue_count}`,<ReviewsRounded/>],
-    ].map(([label,value,icon])=><Grid key={String(label)} size={{xs:12,sm:6,lg:3}}><Card className="metric-card"><CardContent><Box sx={{color:"primary.main",mb:2}}>{icon}</Box><Typography variant="h5">{value}</Typography><Typography color="text.secondary">{label}</Typography></CardContent></Card></Grid>)}</Grid>
-    {data.review_count>0&&<Alert severity="info" action={<Button onClick={onReview} endIcon={<ArrowForwardRounded/>}>Review now</Button>}>{data.review_count} receipt{data.review_count===1?"":"s"} need your attention in this range.</Alert>}
+    ].map(([label,value,icon])=><Grid key={String(label)} size={{xs:6,lg:3}}><Card className="metric-card"><CardContent><Box sx={{color:"primary.main",mb:{xs:.5,md:2}}}>{icon}</Box><Typography variant="h5">{value}</Typography><Typography color="text.secondary">{label}</Typography></CardContent></Card></Grid>)}</Grid>
+    {data.review_count>0&&<Alert className="actionable-alert" severity="info" action={<Button onClick={onReview} endIcon={<ArrowForwardRounded/>}>Review now</Button>}>{data.review_count} receipt{data.review_count===1?"":"s"} need your attention in this range.</Alert>}
     <Grid container spacing={2}>{[
       ["Spent in selected range",money(data.range_total),direction?<TrendingUpRounded/>:<TrendingDownRounded/>],
       ["Previous equivalent range",money(data.previous_range_total),<TrendingDownRounded/>],
       ["Awaiting review",String(data.review_count),<ReviewsRounded/>],
       ["Receipts stored",String(data.receipt_count),<ReceiptLongRounded/>],
       ["Failed imports",String(data.failed_count),<ErrorOutlineRounded/>],
-    ].map(([label,value,icon])=><Grid key={String(label)} size={{xs:12,sm:6,lg:label==="Spent in selected range"?4:2}}><Card className="metric-card"><CardContent><Box sx={{color:"primary.main",mb:2}}>{icon}</Box><Typography variant="h5">{value}</Typography><Typography color="text.secondary">{label}</Typography></CardContent></Card></Grid>)}</Grid>
+    ].map(([label,value,icon])=><Grid key={String(label)} size={{xs:6,lg:label==="Spent in selected range"?4:2}}><Card className="metric-card"><CardContent><Box sx={{color:"primary.main",mb:{xs:.5,md:2}}}>{icon}</Box><Typography variant="h5">{value}</Typography><Typography color="text.secondary">{label}</Typography></CardContent></Card></Grid>)}</Grid>
     <Grid container spacing={2}>
       <Grid size={{ xs: 12, lg: 8 }}>
         <SpendingTrend data={data} />

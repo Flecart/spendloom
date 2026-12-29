@@ -23,6 +23,7 @@ import {
   money,
   SupportingDocument,
 } from "../api";
+import AddFormCard from "../components/AddFormCard";
 import DocumentUpload from "../components/DocumentUpload";
 
 interface ContractForm {
@@ -77,7 +78,12 @@ function newInvoice(): InvoiceForm {
   };
 }
 
-export default function ContractsPage() {
+interface ContractsPageProps {
+  /** Raised by the Add menu to open the form on a phone. */
+  formRequest: number;
+}
+
+export default function ContractsPage({ formRequest }: ContractsPageProps) {
   const [tab, setTab] = useState(0);
   const [contracts, setContracts] = useState<Contract[]>([]);
   const [invoices, setInvoices] = useState<Invoice[]>([]);
@@ -194,73 +200,71 @@ export default function ContractsPage() {
       </Card>
       {tab === 0 && (
         <>
-          <Card>
-            <CardContent>
-              <Box
-                component="form"
-                onSubmit={submitContract}
-                sx={{
-                  display: "grid",
-                  gridTemplateColumns: { xs: "1fr", md: "repeat(4, 1fr)" },
-                  gap: 1.5,
-                }}
+          <AddFormCard title="Add contract" openRequest={formRequest}>
+            <Box
+              component="form"
+              onSubmit={submitContract}
+              sx={{
+                display: "grid",
+                gridTemplateColumns: { xs: "1fr", md: "repeat(4, 1fr)" },
+                gap: 1.5,
+              }}
+            >
+              <TextField
+                required
+                label="Contract title"
+                value={contractForm.title}
+                onChange={(event) => setContractForm({ ...contractForm, title: event.target.value })}
+              />
+              <TextField
+                required
+                label="Counterparty"
+                value={contractForm.counterparty}
+                onChange={(event) => setContractForm({ ...contractForm, counterparty: event.target.value })}
+              />
+              <TextField
+                label="Reference"
+                value={contractForm.reference}
+                onChange={(event) => setContractForm({ ...contractForm, reference: event.target.value })}
+              />
+              <TextField
+                select
+                label="Status"
+                value={contractForm.status}
+                onChange={(event) => setContractForm({
+                  ...contractForm,
+                  status: event.target.value as Contract["status"],
+                })}
               >
-                <TextField
-                  required
-                  label="Contract title"
-                  value={contractForm.title}
-                  onChange={(event) => setContractForm({ ...contractForm, title: event.target.value })}
-                />
-                <TextField
-                  required
-                  label="Counterparty"
-                  value={contractForm.counterparty}
-                  onChange={(event) => setContractForm({ ...contractForm, counterparty: event.target.value })}
-                />
-                <TextField
-                  label="Reference"
-                  value={contractForm.reference}
-                  onChange={(event) => setContractForm({ ...contractForm, reference: event.target.value })}
-                />
-                <TextField
-                  select
-                  label="Status"
-                  value={contractForm.status}
-                  onChange={(event) => setContractForm({
-                    ...contractForm,
-                    status: event.target.value as Contract["status"],
-                  })}
-                >
-                  {(["draft", "active", "ended", "cancelled"] as Contract["status"][]).map((status) => (
-                    <MenuItem key={status} value={status}>{status}</MenuItem>
-                  ))}
-                </TextField>
-                <TextField
-                  type="date"
-                  label="Start date"
-                  value={contractForm.start_date}
-                  slotProps={{ inputLabel: { shrink: true } }}
-                  onChange={(event) => setContractForm({ ...contractForm, start_date: event.target.value })}
-                />
-                <TextField
-                  type="date"
-                  label="End date"
-                  value={contractForm.end_date}
-                  slotProps={{ inputLabel: { shrink: true } }}
-                  onChange={(event) => setContractForm({ ...contractForm, end_date: event.target.value })}
-                />
-                <TextField
-                  label="Notes"
-                  value={contractForm.notes}
-                  onChange={(event) => setContractForm({ ...contractForm, notes: event.target.value })}
-                  sx={{ gridColumn: { md: "span 2" } }}
-                />
-                <Button type="submit" variant="contained" startIcon={<AddRounded />}>
-                  Add contract
-                </Button>
-              </Box>
-            </CardContent>
-          </Card>
+                {(["draft", "active", "ended", "cancelled"] as Contract["status"][]).map((status) => (
+                  <MenuItem key={status} value={status}>{status}</MenuItem>
+                ))}
+              </TextField>
+              <TextField
+                type="date"
+                label="Start date"
+                value={contractForm.start_date}
+                slotProps={{ inputLabel: { shrink: true } }}
+                onChange={(event) => setContractForm({ ...contractForm, start_date: event.target.value })}
+              />
+              <TextField
+                type="date"
+                label="End date"
+                value={contractForm.end_date}
+                slotProps={{ inputLabel: { shrink: true } }}
+                onChange={(event) => setContractForm({ ...contractForm, end_date: event.target.value })}
+              />
+              <TextField
+                label="Notes"
+                value={contractForm.notes}
+                onChange={(event) => setContractForm({ ...contractForm, notes: event.target.value })}
+                sx={{ gridColumn: { md: "span 2" } }}
+              />
+              <Button type="submit" variant="contained" startIcon={<AddRounded />}>
+                Add contract
+              </Button>
+            </Box>
+          </AddFormCard>
           <Stack spacing={1.5}>
             {contracts.map((contract) => (
               <Card key={contract.id}>
@@ -293,96 +297,94 @@ export default function ContractsPage() {
       )}
       {tab === 1 && (
         <>
-          <Card>
-            <CardContent>
-              <Box
-                component="form"
-                onSubmit={submitInvoice}
-                sx={{
-                  display: "grid",
-                  gridTemplateColumns: { xs: "1fr", md: "repeat(4, 1fr)" },
-                  gap: 1.5,
-                }}
+          <AddFormCard title="Add invoice" openRequest={formRequest}>
+            <Box
+              component="form"
+              onSubmit={submitInvoice}
+              sx={{
+                display: "grid",
+                gridTemplateColumns: { xs: "1fr", md: "repeat(4, 1fr)" },
+                gap: 1.5,
+              }}
+            >
+              <TextField
+                required
+                label="Invoice reference"
+                value={invoiceForm.reference}
+                onChange={(event) => setInvoiceForm({ ...invoiceForm, reference: event.target.value })}
+              />
+              <TextField
+                required
+                label="Client"
+                value={invoiceForm.client}
+                onChange={(event) => setInvoiceForm({ ...invoiceForm, client: event.target.value })}
+              />
+              <TextField
+                select
+                label="Contract"
+                value={invoiceForm.contract_id}
+                onChange={(event) => setInvoiceForm({ ...invoiceForm, contract_id: event.target.value })}
               >
-                <TextField
-                  required
-                  label="Invoice reference"
-                  value={invoiceForm.reference}
-                  onChange={(event) => setInvoiceForm({ ...invoiceForm, reference: event.target.value })}
-                />
-                <TextField
-                  required
-                  label="Client"
-                  value={invoiceForm.client}
-                  onChange={(event) => setInvoiceForm({ ...invoiceForm, client: event.target.value })}
-                />
-                <TextField
-                  select
-                  label="Contract"
-                  value={invoiceForm.contract_id}
-                  onChange={(event) => setInvoiceForm({ ...invoiceForm, contract_id: event.target.value })}
-                >
-                  <MenuItem value="">No contract</MenuItem>
-                  {contracts.map((contract) => (
-                    <MenuItem key={contract.id} value={contract.id}>{contract.title}</MenuItem>
-                  ))}
-                </TextField>
-                <TextField
-                  required
-                  label="Currency"
-                  value={invoiceForm.currency}
-                  inputProps={{ maxLength: 3 }}
-                  onChange={(event) => setInvoiceForm({ ...invoiceForm, currency: event.target.value.toUpperCase() })}
-                />
-                <TextField
-                  required
-                  type="date"
-                  label="Issued"
-                  value={invoiceForm.issue_date}
-                  slotProps={{ inputLabel: { shrink: true } }}
-                  onChange={(event) => setInvoiceForm({ ...invoiceForm, issue_date: event.target.value })}
-                />
-                <TextField
-                  required
-                  type="date"
-                  label="Due"
-                  value={invoiceForm.due_date}
-                  slotProps={{ inputLabel: { shrink: true } }}
-                  onChange={(event) => setInvoiceForm({ ...invoiceForm, due_date: event.target.value })}
-                />
-                <TextField
-                  required
-                  type="number"
-                  label="Subtotal"
-                  value={invoiceForm.subtotal}
-                  onChange={(event) => setInvoiceForm({ ...invoiceForm, subtotal: event.target.value })}
-                />
-                <TextField
-                  required
-                  type="number"
-                  label="Tax amount"
-                  value={invoiceForm.tax_amount}
-                  onChange={(event) => setInvoiceForm({ ...invoiceForm, tax_amount: event.target.value })}
-                />
-                <TextField
-                  required
-                  type="number"
-                  label="Total"
-                  value={invoiceForm.total}
-                  onChange={(event) => setInvoiceForm({ ...invoiceForm, total: event.target.value })}
-                />
-                <TextField
-                  label="Memo"
-                  value={invoiceForm.memo}
-                  onChange={(event) => setInvoiceForm({ ...invoiceForm, memo: event.target.value })}
-                  sx={{ gridColumn: { md: "span 2" } }}
-                />
-                <Button type="submit" variant="contained" startIcon={<AddRounded />}>
-                  Add invoice
-                </Button>
-              </Box>
-            </CardContent>
-          </Card>
+                <MenuItem value="">No contract</MenuItem>
+                {contracts.map((contract) => (
+                  <MenuItem key={contract.id} value={contract.id}>{contract.title}</MenuItem>
+                ))}
+              </TextField>
+              <TextField
+                required
+                label="Currency"
+                value={invoiceForm.currency}
+                inputProps={{ maxLength: 3 }}
+                onChange={(event) => setInvoiceForm({ ...invoiceForm, currency: event.target.value.toUpperCase() })}
+              />
+              <TextField
+                required
+                type="date"
+                label="Issued"
+                value={invoiceForm.issue_date}
+                slotProps={{ inputLabel: { shrink: true } }}
+                onChange={(event) => setInvoiceForm({ ...invoiceForm, issue_date: event.target.value })}
+              />
+              <TextField
+                required
+                type="date"
+                label="Due"
+                value={invoiceForm.due_date}
+                slotProps={{ inputLabel: { shrink: true } }}
+                onChange={(event) => setInvoiceForm({ ...invoiceForm, due_date: event.target.value })}
+              />
+              <TextField
+                required
+                type="number"
+                label="Subtotal"
+                value={invoiceForm.subtotal}
+                onChange={(event) => setInvoiceForm({ ...invoiceForm, subtotal: event.target.value })}
+              />
+              <TextField
+                required
+                type="number"
+                label="Tax amount"
+                value={invoiceForm.tax_amount}
+                onChange={(event) => setInvoiceForm({ ...invoiceForm, tax_amount: event.target.value })}
+              />
+              <TextField
+                required
+                type="number"
+                label="Total"
+                value={invoiceForm.total}
+                onChange={(event) => setInvoiceForm({ ...invoiceForm, total: event.target.value })}
+              />
+              <TextField
+                label="Memo"
+                value={invoiceForm.memo}
+                onChange={(event) => setInvoiceForm({ ...invoiceForm, memo: event.target.value })}
+                sx={{ gridColumn: { md: "span 2" } }}
+              />
+              <Button type="submit" variant="contained" startIcon={<AddRounded />}>
+                Add invoice
+              </Button>
+            </Box>
+          </AddFormCard>
           <Stack spacing={1.5}>
             {invoices.map((invoice) => (
               <Card key={invoice.id}>
@@ -416,7 +418,7 @@ export default function ContractsPage() {
                           ...allocationIncome,
                           [invoice.id]: event.target.value,
                         })}
-                        sx={{ minWidth: 220 }}
+                        sx={{ minWidth: 220, flex: { xs: "1 1 100%", md: "0 0 auto" } }}
                       >
                         {income
                           .filter((entry) => entry.original_currency === invoice.currency)
@@ -435,6 +437,7 @@ export default function ContractsPage() {
                           ...allocationAmount,
                           [invoice.id]: event.target.value,
                         })}
+                        sx={{ flex: { xs: "1 1 120px", md: "0 0 auto" } }}
                       />
                       <Button onClick={() => allocate(invoice)}>Apply payment</Button>
                     </Box>

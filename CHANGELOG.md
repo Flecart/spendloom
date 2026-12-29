@@ -8,6 +8,7 @@
 - Added combined cash-flow, receivables, and due-item reporting while preserving existing expense APIs and exports.
 - Raised minimum cryptography to 50 and Pillow to 13 to pick up upstream security fixes.
 - Hardened CI: pinned actions to commit SHAs, replaced the deprecated Semgrep action, and added Dependabot cooldowns.
+- Made the web app comfortable on phones: bottom navigation, foldable forms, a receipt editor that fits, and taking photos from the upload dialog.
 
 ## 0.2.0 — 2026-08-11
 
